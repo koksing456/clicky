@@ -62,33 +62,21 @@ function NearaCursorFollower() {
     let targetCursorY = 140;
     let currentCursorX = targetCursorX;
     let currentCursorY = targetCursorY;
-    let targetScale = 0.96;
-    let currentScale = targetScale;
 
     function animateCursorBuddy() {
       currentCursorX += (targetCursorX - currentCursorX) * 0.18;
       currentCursorY += (targetCursorY - currentCursorY) * 0.18;
-      currentScale += (targetScale - currentScale) * 0.16;
 
       cursorBuddyNode.style.transform =
-        `translate3d(${currentCursorX}px, ${currentCursorY}px, 0) translate(-50%, -50%) scale(${currentScale})`;
+        `translate3d(${currentCursorX}px, ${currentCursorY}px, 0) translate(-50%, -50%)`;
 
       animationFrameId = window.requestAnimationFrame(animateCursorBuddy);
     }
 
     function handlePointerMove(event: PointerEvent) {
-      targetCursorX = event.clientX + 28;
-      targetCursorY = event.clientY + 18;
-      targetScale = 1;
+      targetCursorX = event.clientX + 35;
+      targetCursorY = event.clientY + 25;
       cursorBuddyNode.style.opacity = "1";
-    }
-
-    function handlePointerDown() {
-      targetScale = 0.9;
-    }
-
-    function handlePointerUp() {
-      targetScale = 1;
     }
 
     cursorBuddyNode.style.opacity = "1";
@@ -97,14 +85,10 @@ function NearaCursorFollower() {
     window.addEventListener("pointermove", handlePointerMove, {
       passive: true,
     });
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("pointerup", handlePointerUp);
 
     return () => {
       window.cancelAnimationFrame(animationFrameId);
       window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("pointerup", handlePointerUp);
     };
   }, []);
 
@@ -114,21 +98,17 @@ function NearaCursorFollower() {
       className="pointer-events-none fixed left-0 top-0 z-50 hidden opacity-0 md:block"
       ref={cursorBuddyElementRef}
     >
-      <div className="relative size-10">
-        <div className="absolute inset-0 rounded-full bg-[#AEE3FF]/70 blur-[18px]" />
+      <div className="relative size-4">
         <svg
-          className="-rotate-[35deg] drop-shadow-[0_0_14px_rgba(51,128,255,0.45)]"
+          className="-rotate-[35deg] drop-shadow-[0_0_8px_rgba(51,128,255,1)]"
           fill="none"
-          height="40"
-          viewBox="0 0 40 40"
-          width="40"
+          height="16"
+          viewBox="0 -2 16 16"
+          width="16"
         >
           <path
-            d="M8 5L30 18L19.5 21L24.5 32L19 34.5L14 23L8 30V5Z"
+            d="M8 -1.24L0 12.62H16L8 -1.24Z"
             fill="#3380FF"
-            stroke="#F3FBFF"
-            strokeLinejoin="round"
-            strokeWidth="1.5"
           />
         </svg>
       </div>
