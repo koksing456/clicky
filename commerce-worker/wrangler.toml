@@ -1,0 +1,14 @@
+name = "neara-commerce"
+main = "src/index.ts"
+compatibility_date = "2024-12-05"
+
+[[r2_buckets]]
+binding = "DOWNLOAD_BUCKET"
+bucket_name = "neara-downloads"
+
+[vars]
+SITE_ORIGIN = "https://neara.cc"
+SUPPORT_EMAIL = "support@neara.cc"
+STRIPE_PRICE_ID_MONTHLY = "price_1TJnuyFouhFzxVEh2UjjGPSB"
+APP_DOWNLOAD_OBJECT_KEY = "releases/neara-mac-latest.zip"
+DOWNLOAD_URL_TTL_SECONDS = "900"

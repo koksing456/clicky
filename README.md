@@ -142,8 +142,21 @@ leanring-buddy/          # Swift source (yes, the typo stays)
   BuddyDictation*.swift     # Push-to-talk pipeline
 worker/                  # Cloudflare Worker proxy
   src/index.ts              # Three routes: /chat, /tts, /transcribe-token
+commerce-worker/        # Stripe + download fulfillment worker for Neara launch
+  src/index.ts              # Checkout, billing portal, and protected downloads
+site/                    # Neara marketing site (React + Vite + coss)
+  src/pages/HomePage.tsx    # Landing page and launch pricing
 CLAUDE.md                # Full architecture doc (agents read this)
 ```
+
+## Neara launch stack
+
+This repo now also includes a direct-download launch stack for `neara.cc`:
+
+- `site/` — React + Vite marketing site built with coss components
+- `commerce-worker/` — Cloudflare Worker for Stripe checkout, billing portal access, and protected R2 downloads
+
+The original app proxy still lives in `worker/` and stays separate from the launch flow.
 
 ## Contributing
 

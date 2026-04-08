@@ -5,9 +5,13 @@
 
 ## Overview
 
-macOS menu bar companion app. Lives entirely in the macOS status bar (no dock icon, no main window). Clicking the menu bar icon opens a custom floating panel with companion voice controls. Uses push-to-talk (ctrl+option) to capture voice input, transcribes it via AssemblyAI streaming, and sends the transcript + a screenshot of the user's screen to Claude. Claude responds with text (streamed via SSE) and voice (ElevenLabs TTS). A blue cursor overlay can fly to and point at UI elements Claude references on any connected monitor.
+macOS menu bar companion app plus a Day-1 direct-download launch stack. The app lives entirely in the macOS status bar (no dock icon, no main window). Clicking the menu bar icon opens a custom floating panel with companion voice controls. Uses push-to-talk (ctrl+option) to capture voice input, transcribes it via AssemblyAI streaming, and sends the transcript + a screenshot of the user's screen to Claude. Claude responds with text (streamed via SSE) and voice (ElevenLabs TTS). A blue cursor overlay can fly to and point at UI elements Claude references on any connected monitor.
 
-All API keys live on a Cloudflare Worker proxy — nothing sensitive ships in the app.
+The repo also contains:
+- a React + Vite + coss marketing site in `site/` for `neara.cc`
+- a separate Cloudflare commerce worker in `commerce-worker/` for Stripe checkout, billing portal access, and protected R2 downloads
+
+All AI API keys live on the existing Cloudflare Worker proxy — nothing sensitive ships in the app.
 
 ## Architecture
 
@@ -22,6 +26,8 @@ All API keys live on a Cloudflare Worker proxy — nothing sensitive ships in th
 - **Element Pointing**: Claude embeds `[POINT:x,y:label:screenN]` tags in responses. The overlay parses these, maps coordinates to the correct monitor, and animates the blue cursor along a bezier arc to the target.
 - **Concurrency**: `@MainActor` isolation, async/await throughout
 - **Analytics**: PostHog via `ClickyAnalytics.swift`
+- **Marketing Site**: React 19 + Vite 8 + Tailwind CSS v4 + coss UI
+- **Commerce**: Cloudflare Worker + Stripe + R2 for direct-download sales and subscription management
 
 ### API Proxy (Cloudflare Worker)
 
@@ -35,6 +41,20 @@ The app never calls external APIs directly. All requests go through a Cloudflare
 
 Worker secrets: `ANTHROPIC_API_KEY`, `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`
 Worker vars: `ELEVENLABS_VOICE_ID`
+
+### Neara Commerce Worker
+
+The launch flow uses a second Cloudflare Worker (`commerce-worker/src/index.ts`) that stays separate from the app proxy.
+
+| Route | Purpose |
+|-------|---------|
+| `POST /api/checkout/session` | Creates a Stripe Checkout session for the single monthly Neara plan |
+| `GET /api/download/session?session_id=...` | Verifies a successful Stripe purchase and returns a short-lived protected download URL |
+| `GET /api/download/file?token=...` | Streams the DMG/ZIP from R2 after validating the signed token |
+| `POST /api/billing/portal` | Opens the Stripe billing portal for an existing customer email |
+
+Commerce secrets: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_MONTHLY`, `DOWNLOAD_URL_SIGNING_SECRET`
+Commerce vars/bindings: `SITE_ORIGIN`, `SUPPORT_EMAIL`, `APP_DOWNLOAD_OBJECT_KEY`, `DOWNLOAD_BUCKET`, optional `DOWNLOAD_URL_TTL_SECONDS`
 
 ### Key Architecture Decisions
 
@@ -74,7 +94,12 @@ Worker vars: `ELEVENLABS_VOICE_ID`
 | `ClickyAnalytics.swift` | ~121 | PostHog analytics integration for usage tracking. |
 | `WindowPositionManager.swift` | ~262 | Window placement logic, Screen Recording permission flow, and accessibility permission helpers. |
 | `AppBundleConfiguration.swift` | ~28 | Runtime configuration reader for keys stored in the app bundle Info.plist. |
-| `worker/src/index.ts` | ~142 | Cloudflare Worker proxy. Three routes: `/chat` (Claude), `/tts` (ElevenLabs), `/transcribe-token` (AssemblyAI temp token). |
+| `worker/src/index.ts` | ~141 | Cloudflare Worker proxy. Three routes: `/chat` (Claude), `/tts` (ElevenLabs), `/transcribe-token` (AssemblyAI temp token). |
+| `commerce-worker/src/index.ts` | ~496 | Cloudflare Worker for Stripe checkout, billing portal access, signed download tokens, and R2-backed file delivery. |
+| `site/src/pages/HomePage.tsx` | ~634 | Neara marketing landing page with hero, demo rail, pricing teaser, FAQ, and checkout CTA. |
+| `site/src/pages/DownloadPage.tsx` | ~209 | Protected post-purchase page that verifies a Stripe session and exposes the Neara download. |
+| `site/src/pages/ManagePage.tsx` | ~124 | Billing management page that looks up a Stripe customer by email and opens the portal. |
+| `site/src/components/site/PageShell.tsx` | ~129 | Shared site shell with Neara header, footer, legal links, and support link. |
 
 ## Build & Run
 
@@ -89,6 +114,21 @@ open leanring-buddy.xcodeproj
 ```
 
 **Do NOT run `xcodebuild` from the terminal** — it invalidates TCC (Transparency, Consent, and Control) permissions and the app will need to re-request screen recording, accessibility, etc.
+
+## Neara Site
+
+```bash
+cd site
+npm install
+npm run dev
+
+# Production build
+npm run build
+```
+
+Set optional local env vars in `site/.env.example`:
+- `VITE_COMMERCE_API_BASE`
+- `VITE_SUPPORT_EMAIL`
 
 ## Cloudflare Worker
 
@@ -106,6 +146,22 @@ npx wrangler deploy
 
 # Local dev (create worker/.dev.vars with your keys)
 npx wrangler dev
+```
+
+## Neara Commerce Worker
+
+```bash
+cd commerce-worker
+npm install
+
+# Create commerce-worker/.dev.vars with your launch secrets
+npm run dev
+
+# Typecheck
+npm run typecheck
+
+# Deploy
+npm run deploy
 ```
 
 ## Code Style & Conventions

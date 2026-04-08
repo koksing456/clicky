@@ -1,0 +1,14 @@
+{
+  "name": "neara-commerce",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260408.1",
+    "typescript": "^5.8.3",
+    "wrangler": "^3.99.0"
+  }
+}

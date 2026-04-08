@@ -1,5 +1,11 @@
 worker/node_modules/
 worker/.dev.vars
+commerce-worker/node_modules/
+commerce-worker/.dev.vars
+commerce-worker/.wrangler/
+site/node_modules/
+site/dist/
+site/.wrangler/
 .DS_Store
 *.xcuserstate
 build/
